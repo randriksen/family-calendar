@@ -125,7 +125,14 @@
       "saved": "Innstillinger lagret!",
       "dateFormat": "Datoformat",
       "timezone": "Tidssone",
-      "rollingDays": "Rullende vindu"
+      "rollingDays": "Rullende vindu",
+      "weatherPlace": "Sted for værvarsel",
+      "weatherHint": "Vises på Frame-bildet. Varsel fra Meteorologisk institutt (yr).",
+      "weatherSearch": "Søk",
+      "weatherSearchPlaceholder": "Sted eller adresse",
+      "weatherNone": "Ingen sted valgt",
+      "weatherRemove": "Fjern",
+      "weatherNoResults": "Fant ingen steder"
     },
     "about": {
       "title": "Om",

@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import {
-  FRAME_BAR_W, FRAME_CELL_PAD, FRAME_HEAD_H, FRAME_PAD, FRAME_ROW_PAD, FRAME_SUBCOL_GAP,
+  FRAME_BAR_W, FRAME_CELL_PAD, FRAME_DAY_WEATHER_H, FRAME_HEAD_H, FRAME_PAD, FRAME_ROW_PAD, FRAME_SUBCOL_GAP,
   type FrameCell, type FrameDay, type FrameModel,
 } from '@/lib/frame';
 
@@ -54,9 +54,43 @@ function Cell({ m, cell, weight, today }: { m: FrameModel; cell: FrameCell; weig
   );
 }
 
+const COLD = '#2f6fb0';
+
+// Temperatures the way yr writes them: whole degrees, a real minus sign, and
+// blue below zero.
+function degrees(t: number): string {
+  const r = Math.round(t);
+  return `${r < 0 ? '\u2212' : ''}${Math.abs(r)}\u00b0`;
+}
+const tempColor = (t: number, warm: string) => (Math.round(t) < 0 ? COLD : warm);
+
+type Icons = Record<string, string>;
+
+function Pictogram({ icons, symbol, size }: { icons: Icons; symbol: string | null; size: number }) {
+  const src = symbol ? icons[symbol] : undefined;
+  if (!src) return <div style={{ display: 'flex', width: size, height: size, flexShrink: 0 }} />;
+  // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
+  return <img src={src} width={size} height={size} style={{ flexShrink: 0 }} />;
+}
+
+// A day's forecast: pictogram, then the high and the low.
+function DayWeather({ d, icons, size, compact }: { d: FrameDay; icons: Icons; size: number; compact?: boolean }) {
+  if (!d.weather) return null;
+  const font = Math.round(size * 0.68);
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+      <Pictogram icons={icons} symbol={d.weather.symbol} size={size} />
+      <div style={{ display: 'flex', marginLeft: 12, fontSize: font, fontWeight: 700, lineHeight: 1.1, color: tempColor(d.weather.max, INK) }}>{degrees(d.weather.max)}</div>
+      {!compact && (
+        <div style={{ display: 'flex', marginLeft: 14, fontSize: font, lineHeight: 1.1, color: tempColor(d.weather.min, MUTED) }}>{degrees(d.weather.min)}</div>
+      )}
+    </div>
+  );
+}
+
 const dayColor = (d: FrameDay) => (d.isToday || d.isWeekend || d.holiday ? ACCENT : INK);
 
-export default function FrameImage({ m }: { m: FrameModel }) {
+export default function FrameImage({ m, icons = {} }: { m: FrameModel; icons?: Icons }) {
   return (
     <div style={{
       display: 'flex', flexDirection: 'column', width: '100%', height: '100%', padding: FRAME_PAD,
@@ -64,7 +98,26 @@ export default function FrameImage({ m }: { m: FrameModel }) {
     }}>
       <div style={{ display: 'flex', height: FRAME_HEAD_H, alignItems: 'flex-start', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', fontSize: 124, fontWeight: 700, lineHeight: 1.1 }}>{m.title}</div>
-        <div style={{ display: 'flex', fontSize: 60, color: MUTED, lineHeight: 1.1, marginTop: 44 }}>{m.subtitle}</div>
+        <div style={{ display: 'flex', alignItems: 'flex-start' }}>
+          {m.weather && (
+            <div style={{ display: 'flex', alignItems: 'center', height: 150, marginRight: 90 }}>
+              {m.weather.now && (
+                <div style={{ display: 'flex', alignItems: 'center', marginRight: 50 }}>
+                  <Pictogram icons={icons} symbol={m.weather.now.symbol} size={150} />
+                  <div style={{ display: 'flex', marginLeft: 24, fontSize: 112, fontWeight: 700, lineHeight: 1, color: tempColor(m.weather.now.temp, INK) }}>{degrees(m.weather.now.temp)}</div>
+                </div>
+              )}
+              {m.weather.slots.map(s => (
+                <div key={s.hour} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 132 }}>
+                  <div style={{ display: 'flex', fontSize: 32, fontWeight: 700, color: MUTED, lineHeight: 1.1 }}>{s.hour}</div>
+                  <Pictogram icons={icons} symbol={s.symbol} size={72} />
+                  <div style={{ display: 'flex', fontSize: 40, fontWeight: 700, lineHeight: 1.1, color: tempColor(s.temp, INK) }}>{degrees(s.temp)}</div>
+                </div>
+              ))}
+            </div>
+          )}
+          <div style={{ display: 'flex', fontSize: 60, color: MUTED, lineHeight: 1.1, marginTop: 44 }}>{m.subtitle}</div>
+        </div>
       </div>
 
       {/* column headings: people in the vertical layout, days in the horizontal one */}
@@ -88,6 +141,11 @@ export default function FrameImage({ m }: { m: FrameModel }) {
               <div style={{ display: 'block', lineClamp: 1, fontSize: 34, color: ACCENT, lineHeight: 1.2 } as CSSProperties}>{c.day.holiday}</div>
             )}
             <div style={{ display: 'flex', fontSize: 64, fontWeight: 700, lineHeight: 1.15, color: dayColor(c.day) }}>{c.day.label}</div>
+            {m.dayWeather !== 'none' && (
+              <div style={{ display: 'flex', height: FRAME_DAY_WEATHER_H, alignItems: 'center' }}>
+                <DayWeather d={c.day} icons={icons} size={m.cols.length > 9 ? 44 : 54} />
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -105,7 +163,15 @@ export default function FrameImage({ m }: { m: FrameModel }) {
            <div style={{ display: 'flex', flexGrow: 1, flexShrink: 0, flexBasis: 0, backgroundColor: d?.isToday ? TODAY_BG : PAPER }}>
             {d ? (
               <div style={{ display: 'flex', flexDirection: 'column', width: m.labelWidth, flexShrink: 0, padding: `${FRAME_ROW_PAD - 6}px 16px ${FRAME_ROW_PAD}px ${d.isToday ? 20 : 0}px` }}>
-                <div style={{ display: 'flex', fontSize: m.labelFontSize, fontWeight: 700, lineHeight: 1.15, color: dayColor(d) }}>{d.label}</div>
+                <div style={{ display: 'flex', alignItems: 'center' }}>
+                  <div style={{ display: 'flex', flexGrow: 1, fontSize: m.labelFontSize, fontWeight: 700, lineHeight: 1.15, color: dayColor(d) }}>{d.label}</div>
+                  {m.dayWeather === 'beside' && <DayWeather d={d} icons={icons} size={44} compact />}
+                </div>
+                {m.dayWeather === 'below' && d.weather && (
+                  <div style={{ display: 'flex', height: FRAME_DAY_WEATHER_H, alignItems: 'center' }}>
+                    <DayWeather d={d} icons={icons} size={54} />
+                  </div>
+                )}
                 {d.holiday && (
                   <div style={{ display: 'block', lineClamp: 1, fontSize: 34, color: ACCENT, lineHeight: 1.2 } as CSSProperties}>{d.holiday}</div>
                 )}

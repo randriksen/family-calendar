@@ -46,6 +46,9 @@ export interface Settings {
   date_format: string;
   display_timezone: string;
   rolling_days: string;
+  weather_place?: string;
+  weather_lat?: string;
+  weather_lon?: string;
 }
 
 export interface Display {
@@ -208,6 +211,13 @@ export interface LocaleData {
       dateFormat: string;
       timezone: string;
       rollingDays: string;
+      weatherPlace: string;
+      weatherHint: string;
+      weatherSearch: string;
+      weatherSearchPlaceholder: string;
+      weatherNone: string;
+      weatherRemove: string;
+      weatherNoResults: string;
       save: string;
       saved: string;
     };
