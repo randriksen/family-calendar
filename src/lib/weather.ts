@@ -10,16 +10,16 @@ import { formatTzTime, toTzDateStr } from '@/lib/tz';
 
 const USER_AGENT = process.env.WEATHER_USER_AGENT || 'wall-calendar/1.0';
 const STALE_MS = 6 * 60 * 60 * 1000;
-const SLOT_HOURS = 3;        // spacing of the "rest of today" forecast
-const MAX_SLOTS = 6;
+const SLOT_HOURS = 3;        // spacing of the forecast strip
+const MAX_SLOTS = 8;         // a full day ahead, so the strip runs on into tomorrow
 
 export interface WeatherPlace { name: string; lat: number; lon: number; }
 export interface WeatherNow { symbol: string; temp: number; }
-export interface WeatherSlot { hour: string; symbol: string; temp: number; }
+export interface WeatherSlot { day: string; hour: string; symbol: string; temp: number; }
 export interface WeatherDay { symbol: string | null; min: number; max: number; }
 export interface Weather {
   now: WeatherNow | null;
-  slots: WeatherSlot[];                 // the rest of today
+  slots: WeatherSlot[];                 // the next 24 hours: the rest of today, then tomorrow
   days: Record<string, WeatherDay>;     // by YYYY-MM-DD in the display timezone, today included
 }
 
@@ -80,7 +80,6 @@ export function summarise(series: Entry[], now: Date, tz: string): Weather {
       const at = new Date(e.time);
       return { e, at, day: toTzDateStr(at, tz), hour: formatTzTime(e.time, tz).slice(0, 2), temp: e.data.instant.details.air_temperature as number };
     });
-  const todayKey = toTzDateStr(now, tz);
   const first = upcoming[0];
   const firstSymbol = first ? symbolOf(first.e) : null;
   const nowW = first && firstSymbol ? { symbol: firstSymbol, temp: first.temp } : null;
@@ -88,10 +87,10 @@ export function summarise(series: Entry[], now: Date, tz: string): Weather {
   const slots: WeatherSlot[] = [];
   if (first) {
     for (const u of upcoming.slice(1)) {
-      if (u.day !== todayKey || slots.length >= MAX_SLOTS) break;
+      if (slots.length >= MAX_SLOTS) break;
       const hoursOn = Math.round((u.at.getTime() - first.at.getTime()) / 3600000);
       const symbol = symbolOf(u.e);
-      if (hoursOn % SLOT_HOURS === 0 && symbol) slots.push({ hour: u.hour, symbol, temp: u.temp });
+      if (hoursOn % SLOT_HOURS === 0 && symbol) slots.push({ day: u.day, hour: u.hour, symbol, temp: u.temp });
     }
   }
 
