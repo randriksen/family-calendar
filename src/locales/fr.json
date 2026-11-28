@@ -120,7 +120,14 @@
       "saved": "Enregistré !",
       "dateFormat": "Format de date",
       "timezone": "Fuseau horaire",
-      "rollingDays": "Fenêtre continue"
+      "rollingDays": "Fenêtre continue",
+      "weatherPlace": "Lieu pour la météo",
+      "weatherHint": "Affiché sur l'image Frame. Prévisions de MET Norway (yr).",
+      "weatherSearch": "Rechercher",
+      "weatherSearchPlaceholder": "Lieu ou adresse",
+      "weatherNone": "Aucun lieu choisi",
+      "weatherRemove": "Retirer",
+      "weatherNoResults": "Aucun lieu trouvé"
     },
     "about": {
       "title": "À propos",

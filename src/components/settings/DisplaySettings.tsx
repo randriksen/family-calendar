@@ -72,7 +72,30 @@ export default function DisplaySettings({ settings, t, onSaved }: DisplaySetting
   const [dateFormat, setDateFormat] = useState(settings.date_format || 'dd/MM/yyyy');
   const [timezone, setTimezone] = useState(settings.display_timezone || 'Europe/Oslo');
   const [rollingDays, setRollingDays] = useState(settings.rolling_days || '31');
+  const [place, setPlace] = useState<{ name: string; lat: string; lon: string } | null>(
+    settings.weather_lat && settings.weather_lon
+      ? { name: settings.weather_place || '', lat: settings.weather_lat, lon: settings.weather_lon }
+      : null,
+  );
+  const [placeQuery, setPlaceQuery] = useState('');
+  const [placeResults, setPlaceResults] = useState<{ name: string; lat: number; lon: number }[] | null>(null);
+  const [searching, setSearching] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const searchPlaces = async () => {
+    const q = placeQuery.trim();
+    if (q.length < 2 || searching) return;
+    setSearching(true);
+    try {
+      const res = await fetch(`/api/places?q=${encodeURIComponent(q)}&lang=${encodeURIComponent(locale)}`);
+      const rows = res.ok ? await res.json() : [];
+      setPlaceResults(Array.isArray(rows) ? rows : []);
+    } catch {
+      setPlaceResults([]);
+    } finally {
+      setSearching(false);
+    }
+  };
   const [saved, setSaved] = useState(false);
 
   const save = async () => {
@@ -90,6 +113,9 @@ export default function DisplaySettings({ settings, t, onSaved }: DisplaySetting
           date_format: dateFormat,
           display_timezone: timezone,
           rolling_days: rollingDays,
+          weather_place: place?.name ?? '',
+          weather_lat: place?.lat ?? '',
+          weather_lon: place?.lon ?? '',
         }),
       });
       if (res.ok) {
@@ -213,6 +239,64 @@ export default function DisplaySettings({ settings, t, onSaved }: DisplaySetting
             <option key={opt.value} value={opt.value}>{opt.label}</option>
           ))}
         </select>
+      </div>
+
+      {/* Weather location */}
+      <div>
+        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+          {t.settings.display.weatherPlace}
+        </label>
+        <div className="flex items-center justify-between gap-3 text-sm text-gray-900 dark:text-gray-100 mb-2">
+          <span className={place ? '' : 'text-gray-500 dark:text-gray-400'}>
+            {place ? (place.name || `${place.lat}, ${place.lon}`) : t.settings.display.weatherNone}
+          </span>
+          {place && (
+            <button type="button" onClick={() => setPlace(null)} className="shrink-0 text-red-600 dark:text-red-400 hover:underline">
+              {t.settings.display.weatherRemove}
+            </button>
+          )}
+        </div>
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={placeQuery}
+            placeholder={t.settings.display.weatherSearchPlaceholder}
+            onChange={e => setPlaceQuery(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); searchPlaces(); } }}
+            className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <button
+            type="button"
+            onClick={searchPlaces}
+            disabled={searching || placeQuery.trim().length < 2}
+            className="shrink-0 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50"
+          >
+            {searching ? '...' : t.settings.display.weatherSearch}
+          </button>
+        </div>
+        {placeResults && placeResults.length === 0 && (
+          <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{t.settings.display.weatherNoResults}</p>
+        )}
+        {placeResults && placeResults.length > 0 && (
+          <ul className="mt-2 border border-gray-300 dark:border-gray-600 rounded-lg divide-y divide-gray-200 dark:divide-gray-700 overflow-hidden">
+            {placeResults.map(r => (
+              <li key={`${r.lat},${r.lon}`}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPlace({ name: r.name, lat: r.lat.toFixed(4), lon: r.lon.toFixed(4) });
+                    setPlaceResults(null);
+                    setPlaceQuery('');
+                  }}
+                  className="w-full text-left px-3 py-2 text-sm text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700"
+                >
+                  {r.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{t.settings.display.weatherHint}</p>
       </div>
 
       {/* Save button */}

@@ -7,6 +7,7 @@ import { getEvents, getPeople, getSettings, getSources } from '@/lib/db';
 import { isLikelyTimedAllDay } from '@/lib/allDay';
 import { buildFrameModel, frameText, FRAME_H, FRAME_W } from '@/lib/frame';
 import { normalizeAllDayEndIsoForDisplay, toTzDateStr } from '@/lib/tz';
+import { getWeather, weatherIcons, weatherPlace } from '@/lib/weather';
 import FrameImage from '@/components/frame/FrameImage';
 import type { CalendarEvent, CalendarSource, Person } from '@/types';
 
@@ -56,17 +57,22 @@ export async function GET(request: NextRequest) {
     return { ...ev, all_day: allDay, end_date: endDate };
   });
 
+  // No location set, or no forecast to be had: the picture is drawn without.
+  const weather = await getWeather(weatherPlace(settings), now, timezone);
+  const icons = await weatherIcons(weather);
+
   const people = (getPeople() as Person[]).map(p => ({ ...p, name: frameText(p.name) }));
   const model = buildFrameModel({
     startKey, dayCount, todayKey, now, events, people,
     sources: getSources() as CalendarSource[],
     settings,
+    weather,
     layout: query.get('layout') === 'horizontal' ? 'horizontal' : 'vertical',
   });
 
   // ImageResponse insists on a year-long immutable Cache-Control, which would
   // freeze the calendar in any cache on the way; re-wrap the bytes instead.
-  const image = new ImageResponse(<FrameImage m={model} />, {
+  const image = new ImageResponse(<FrameImage m={model} icons={icons} />, {
     width: FRAME_W,
     height: FRAME_H,
     fonts: await loadFonts(),
