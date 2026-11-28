@@ -125,7 +125,14 @@
       "saved": "Settings saved!",
       "dateFormat": "Date format",
       "timezone": "Time Zone",
-      "rollingDays": "Rolling window"
+      "rollingDays": "Rolling window",
+      "weatherPlace": "Weather location",
+      "weatherHint": "Shown on the Frame picture. Forecast from MET Norway (yr).",
+      "weatherSearch": "Search",
+      "weatherSearchPlaceholder": "Place or address",
+      "weatherNone": "No location chosen",
+      "weatherRemove": "Remove",
+      "weatherNoResults": "No places found"
     },
     "about": {
       "title": "About",

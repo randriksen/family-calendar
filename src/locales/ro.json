@@ -120,7 +120,14 @@
       "saved": "Salvat!",
       "dateFormat": "Format dată",
       "timezone": "Fus orar",
-      "rollingDays": "Fereastră continuă"
+      "rollingDays": "Fereastră continuă",
+      "weatherPlace": "Locație pentru vreme",
+      "weatherHint": "Apare pe imaginea Frame. Prognoză de la MET Norway (yr).",
+      "weatherSearch": "Caută",
+      "weatherSearchPlaceholder": "Loc sau adresă",
+      "weatherNone": "Nicio locație aleasă",
+      "weatherRemove": "Elimină",
+      "weatherNoResults": "Nu s-au găsit locuri"
     },
     "about": {
       "title": "Despre",
