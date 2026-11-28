@@ -12,7 +12,7 @@ import type { Weather, WeatherDay, WeatherNow, WeatherSlot } from '@/lib/weather
 // Frame's Art Mode). Nobody can scroll or tap a picture, so the layout is
 // solved here: everything still to come is shown, at the largest type size at
 // which it all fits, with busy cells set in two columns when that allows
-// larger type. Events that are over are left out. Only in the pathological
+// larger type. Today's finished events are greyed out; earlier days' are left out. Only in the pathological
 // case where even the smallest type overflows is a cell cut short with a "+N".
 
 export const FRAME_W = 3840;
@@ -46,6 +46,7 @@ export interface FrameItem {
   time: string | null;   // null for all-day and for days an event merely spans
   title: string;
   color: string;
+  past: boolean;         // over already, but earlier today: shown greyed out
   lines: number;         // estimated wrapped lines of the title, 1 or 2
 }
 
@@ -84,8 +85,9 @@ export interface FrameModel {
   empty: boolean;        // nobody has anything in view
   labelWidth: number;    // width of the row-label column
   labelFontSize: number; // row labels shrink when there are many rows
-  // Today's weather for the heading: now, and the rest of the day.
-  weather: { now: WeatherNow | null; slots: WeatherSlot[] } | null;
+  // Weather for the heading: now, then the next 24 hours in steps. A slot that
+  // starts a new day carries that day's short name.
+  weather: { now: WeatherNow | null; slots: (WeatherSlot & { newDay: string | null })[] } | null;
   // Each day's forecast sits under its label, or beside it when rows are tight.
   dayWeather: 'below' | 'beside' | 'none';
   colHeadHeight: number;
@@ -163,9 +165,10 @@ export function buildFrameModel(input: {
     const endMs = new Date(ev.end_date || ev.start_date).getTime();
     for (const day of days) {
       if (day.key < startStr || day.key > endStr) continue;
-      // What is over is no longer worth the room: timed events once they have
-      // ended, all-day ones once their day has.
-      if (ev.all_day ? day.key < todayKey : endMs < now.getTime()) continue;
+      // What is over on earlier days is left out. Today's finished events
+      // stay, greyed out, so the day shows what has been and what is left.
+      const over = ev.all_day ? day.key < todayKey : endMs < now.getTime();
+      if (over && day.key !== todayKey) continue;
       const startsHere = day.key === startStr;
       const timed = !ev.all_day && startsHere;
       cells[dayIndex.get(day.key)!].push({
@@ -173,6 +176,7 @@ export function buildFrameModel(input: {
         time: timed ? formatTzTime(ev.start_date, tz) : null,
         title,
         color,
+        past: over,
         // all-day and carried-over events first, then by start time
         sort: timed ? `1${ev.start_date}` : `0${ev.start_date}`,
       });
@@ -296,7 +300,13 @@ export function buildFrameModel(input: {
 
   return {
     title, subtitle, layout: layoutKind, cols, colWeights, empty: active.length === 0, labelWidth, labelFontSize,
-    weather: input.weather && (input.weather.now || input.weather.slots.length) ? { now: input.weather.now, slots: input.weather.slots } : null,
+    weather: input.weather && (input.weather.now || input.weather.slots.length) ? {
+        now: input.weather.now,
+        slots: input.weather.slots.map((sl, i, all) => {
+          const turned = sl.day !== (i === 0 ? todayKey : all[i - 1].day);
+          return { ...sl, newDay: turned ? dayShort[(parseISO(sl.day).getDay() + 6) % 7] : null };
+        }),
+      } : null,
     dayWeather, colHeadHeight, rows, fontSize,
     lineHeight: CSS_LINE_HEIGHT,
     itemGap: Math.round(ITEM_GAP * fontSize),

@@ -14,11 +14,19 @@ const MUTED = '#7b756a';
 const RULE = '#d8d1c2';
 const TODAY_BG = '#fffdf7';
 const ACCENT = '#b4532a';
+const PAST_INK = '#b3ada0';
 
 // Three things are deliberately absent from this file, because each makes the
 // rasteriser crawl at 4K: opacity, overflow: hidden and one-sided borders
 // (borderLeft and friends took a render from under a second to ten). Every
-// rule is a thin filled box.
+// rule is a thin filled box, and finished events are greyed by blending their
+// colours towards the background by hand.
+function fade(hex: string, bg: string, amount = 0.65): string {
+  const rgb = (h: string) => /^#[0-9a-f]{6}$/i.test(h) ? [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) : null;
+  const a = rgb(hex), b = rgb(bg);
+  if (!a || !b) return hex;
+  return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * amount).toString(16).padStart(2, '0')).join('');
+}
 
 function Cell({ m, cell, weight, today }: { m: FrameModel; cell: FrameCell; weight: number; today: boolean }) {
   const line = `${Math.round(m.fontSize * m.lineHeight)}px`;
@@ -32,10 +40,10 @@ function Cell({ m, cell, weight, today }: { m: FrameModel; cell: FrameCell; weig
       {cell.columns.map((items, c) => (
         <div key={c} style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, flexShrink: 0, flexBasis: 0, marginLeft: c > 0 ? FRAME_SUBCOL_GAP : 0 }}>
           {items.map(it => (
-            <div key={it.key} style={{ display: 'flex', marginBottom: m.itemGap }}>
-              <div style={{ display: 'flex', width: FRAME_BAR_W, borderRadius: FRAME_BAR_W / 2, backgroundColor: it.color, marginRight: 14, flexShrink: 0 }} />
+            <div key={it.key} style={{ display: 'flex', marginBottom: m.itemGap, color: it.past ? PAST_INK : INK }}>
+              <div style={{ display: 'flex', width: FRAME_BAR_W, borderRadius: FRAME_BAR_W / 2, backgroundColor: it.past ? fade(it.color, today ? TODAY_BG : PAPER) : it.color, marginRight: 14, flexShrink: 0 }} />
               {it.time && (
-                <div style={{ display: 'flex', width: m.timeWidth, flexShrink: 0, fontSize: m.timeFontSize, fontWeight: 700, color: MUTED, lineHeight: line }}>
+                <div style={{ display: 'flex', width: m.timeWidth, flexShrink: 0, fontSize: m.timeFontSize, fontWeight: 700, color: it.past ? PAST_INK : MUTED, lineHeight: line }}>
                   {it.time}
                 </div>
               )}
@@ -100,18 +108,21 @@ export default function FrameImage({ m, icons = {} }: { m: FrameModel; icons?: I
         <div style={{ display: 'flex', fontSize: 124, fontWeight: 700, lineHeight: 1.1 }}>{m.title}</div>
         <div style={{ display: 'flex', alignItems: 'flex-start' }}>
           {m.weather && (
-            <div style={{ display: 'flex', alignItems: 'center', height: 150, marginRight: 90 }}>
+            <div style={{ display: 'flex', alignItems: 'center', height: 150, marginRight: 70 }}>
               {m.weather.now && (
-                <div style={{ display: 'flex', alignItems: 'center', marginRight: 50 }}>
+                <div style={{ display: 'flex', alignItems: 'center', marginRight: 40 }}>
                   <Pictogram icons={icons} symbol={m.weather.now.symbol} size={150} />
                   <div style={{ display: 'flex', marginLeft: 24, fontSize: 112, fontWeight: 700, lineHeight: 1, color: tempColor(m.weather.now.temp, INK) }}>{degrees(m.weather.now.temp)}</div>
                 </div>
               )}
               {m.weather.slots.map(s => (
-                <div key={s.hour} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 132 }}>
-                  <div style={{ display: 'flex', fontSize: 32, fontWeight: 700, color: MUTED, lineHeight: 1.1 }}>{s.hour}</div>
-                  <Pictogram icons={icons} symbol={s.symbol} size={72} />
-                  <div style={{ display: 'flex', fontSize: 40, fontWeight: 700, lineHeight: 1.1, color: tempColor(s.temp, INK) }}>{degrees(s.temp)}</div>
+                <div key={`${s.day}${s.hour}`} style={{ display: 'flex', alignItems: 'center' }}>
+                  {s.newDay && <div style={{ display: 'flex', width: 3, height: 130, margin: '0 16px', backgroundColor: RULE }} />}
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: s.newDay ? 150 : 124 }}>
+                    <div style={{ display: 'flex', fontSize: 32, fontWeight: 700, color: s.newDay ? ACCENT : MUTED, lineHeight: 1.1 }}>{s.newDay ? `${s.newDay} ${s.hour}` : s.hour}</div>
+                    <Pictogram icons={icons} symbol={s.symbol} size={72} />
+                    <div style={{ display: 'flex', fontSize: 40, fontWeight: 700, lineHeight: 1.1, color: tempColor(s.temp, INK) }}>{degrees(s.temp)}</div>
+                  </div>
                 </div>
               ))}
             </div>
