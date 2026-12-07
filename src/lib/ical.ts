@@ -331,16 +331,36 @@ export async function refreshAllSources(): Promise<{ total: number; errors: numb
   return { total, errors };
 }
 
-export async function refreshDueSources(): Promise<{ total: number; errors: number; skipped: number }> {
+/**
+ * Whether a source should be refreshed at this check.
+ *
+ * The scheduler only looks every `checkIntervalMs`, and a source is stamped a
+ * few seconds *after* the check that refreshed it. Comparing the elapsed time
+ * against the source's interval alone therefore always comes up a few seconds
+ * short at the check where it is due ("59 min 50 s is not yet 60 min"), and
+ * the refresh slips a whole check: with hourly checks a 60-minute source was
+ * synced every two hours and a 240-minute one every five. So a source is due
+ * at the check *nearest* its interval — anything within half a check of it.
+ */
+export function isSourceDue(
+  source: Pick<CalendarSource, 'sync_interval_minutes' | 'last_fetched_at'>,
+  nowMs: number,
+  checkIntervalMs = 0,
+): boolean {
+  const lastFetched = source.last_fetched_at ? new Date(source.last_fetched_at).getTime() : 0;
+  if (!(lastFetched > 0)) return true;
+  const intervalMs = (source.sync_interval_minutes ?? 240) * 60 * 1000;
+  return nowMs - lastFetched >= intervalMs - checkIntervalMs / 2;
+}
+
+export async function refreshDueSources(checkIntervalMs = 0): Promise<{ total: number; errors: number; skipped: number }> {
   const sources = getSources() as CalendarSource[];
   const now = Date.now();
   let total = 0;
   let errors = 0;
   let skipped = 0;
   for (const source of sources) {
-    const intervalMs = (source.sync_interval_minutes ?? 240) * 60 * 1000;
-    const lastFetched = source.last_fetched_at ? new Date(source.last_fetched_at).getTime() : 0;
-    if (lastFetched > 0 && now - lastFetched < intervalMs) {
+    if (!isSourceDue(source, now, checkIntervalMs)) {
       skipped++;
       continue;
     }

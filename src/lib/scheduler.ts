@@ -4,6 +4,7 @@ import { refreshDueSources } from './ical';
 interface SchedulerState {
   interval: ReturnType<typeof setInterval> | null;
   isRunning: boolean;
+  intervalMs: number;
 }
 
 // Next compiles instrumentation and route handlers as separate bundles, so this
@@ -18,7 +19,7 @@ const STATE_KEY = '__familyCalendarSchedulerState';
 function getState(): SchedulerState {
   const g = globalThis as Record<string, unknown>;
   if (!g[STATE_KEY]) {
-    const initial: SchedulerState = { interval: null, isRunning: false };
+    const initial: SchedulerState = { interval: null, isRunning: false, intervalMs: 0 };
     g[STATE_KEY] = initial;
   }
   return g[STATE_KEY] as SchedulerState;
@@ -30,7 +31,7 @@ async function runRefresh() {
   state.isRunning = true;
   try {
     console.log('[scheduler] Checking for due calendar syncs...');
-    const result = await refreshDueSources();
+    const result = await refreshDueSources(state.intervalMs || 0);
     console.log(`[scheduler] Sync check complete: ${result.total} events refreshed, ${result.skipped} up-to-date, ${result.errors} errors`);
   } catch (err) {
     console.error('[scheduler] Refresh failed:', err);
@@ -51,6 +52,8 @@ export function startScheduler() {
   const parsed = parseInt(getSetting('refresh_interval_minutes') || '60', 10);
   const intervalMinutes = Number.isFinite(parsed) && parsed >= 1 ? parsed : 60;
   const intervalMs = intervalMinutes * 60 * 1000;
+
+  state.intervalMs = intervalMs;
 
   console.log(`[scheduler] Starting with ${intervalMinutes}-minute interval`);
 
