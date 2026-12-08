@@ -52,9 +52,13 @@ export async function GET(request: NextRequest) {
   const first = parseISO(startKey);
   const raw = getEvents(addDays(first, -1).toISOString(), addDays(first, dayCount + 1).toISOString()) as CalendarEvent[];
   const events: CalendarEvent[] = raw.map(ev => {
-    const allDay = ev.all_day || isLikelyTimedAllDay(ev.start_date, ev.end_date) ? 1 : 0;
-    const endDate = allDay && ev.end_date ? normalizeAllDayEndIsoForDisplay(ev.start_date, ev.end_date) : ev.end_date;
-    return { ...ev, all_day: allDay, end_date: endDate };
+    // Rows stored as all-day already end on their last day. Only a timed row
+    // that merely looks all-day still carries the feed's exclusive end, and
+    // moving a stored end back as well cut the last day off every all-day
+    // event — a one-day event then ended before it began and was dropped.
+    if (ev.all_day || !isLikelyTimedAllDay(ev.start_date, ev.end_date)) return ev;
+    const endDate = ev.end_date ? normalizeAllDayEndIsoForDisplay(ev.start_date, ev.end_date) : ev.end_date;
+    return { ...ev, all_day: 1, end_date: endDate };
   });
 
   // No location set, or no forecast to be had: the picture is drawn without.
