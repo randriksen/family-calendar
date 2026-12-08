@@ -37,9 +37,13 @@ export async function GET(request: NextRequest) {
 
   const raw = getEvents(start, end, params.personId ? [params.personId] : undefined) as CalendarEvent[];
   const events: CalendarEvent[] = raw.map(ev => {
-    const allDay = ev.all_day || isLikelyTimedAllDay(ev.start_date, ev.end_date) ? 1 : 0;
-    const endDate = allDay && ev.end_date ? normalizeAllDayEndIsoForDisplay(ev.start_date, ev.end_date) : ev.end_date;
-    return { ...ev, all_day: allDay, end_date: endDate };
+    // Rows stored as all-day already end on their last day. Only a timed row
+    // that merely looks all-day still carries the feed's exclusive end, and
+    // moving a stored end back as well cut the last day off every all-day
+    // event — a one-day event then ended before it began and was dropped.
+    if (ev.all_day || !isLikelyTimedAllDay(ev.start_date, ev.end_date)) return ev;
+    const endDate = ev.end_date ? normalizeAllDayEndIsoForDisplay(ev.start_date, ev.end_date) : ev.end_date;
+    return { ...ev, all_day: 1, end_date: endDate };
   });
 
   const model = buildLiteModel({ params, events, people, sources, settings });
