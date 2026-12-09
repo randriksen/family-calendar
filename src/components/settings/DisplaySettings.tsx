@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
-import type { Settings, LocaleData, ViewType } from '@/types';
+import { useEffect, useState } from 'react';
+import type { Settings, LocaleData, Person, ViewType } from '@/types';
+import { framePersonModes, type FramePersonMode } from '@/lib/frame';
 import { availableLocales } from '@/lib/i18n';
 
 interface DisplaySettingsProps {
@@ -77,6 +78,14 @@ export default function DisplaySettings({ settings, t, onSaved }: DisplaySetting
       ? { name: settings.weather_place || '', lat: settings.weather_lat, lon: settings.weather_lon }
       : null,
   );
+  // How each person appears on /frame.png; people not listed have a column.
+  const [people, setPeople] = useState<Person[]>([]);
+  const [frameModes, setFrameModes] = useState<Record<string, FramePersonMode>>(
+    () => framePersonModes(settings as unknown as Record<string, string>),
+  );
+  useEffect(() => {
+    fetch('/api/people').then(r => (r.ok ? r.json() : [])).then(list => setPeople(Array.isArray(list) ? list : [])).catch(() => {});
+  }, []);
   const [placeQuery, setPlaceQuery] = useState('');
   const [placeResults, setPlaceResults] = useState<{ name: string; lat: number; lon: number }[] | null>(null);
   const [searching, setSearching] = useState(false);
@@ -116,6 +125,7 @@ export default function DisplaySettings({ settings, t, onSaved }: DisplaySetting
           weather_place: place?.name ?? '',
           weather_lat: place?.lat ?? '',
           weather_lon: place?.lon ?? '',
+          frame_people: JSON.stringify(frameModes),
         }),
       });
       if (res.ok) {
@@ -298,6 +308,43 @@ export default function DisplaySettings({ settings, t, onSaved }: DisplaySetting
         )}
         <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{t.settings.display.weatherHint}</p>
       </div>
+
+      {/* People on the Frame picture */}
+      {people.length > 0 && (
+        <div>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            {t.settings.display.framePeople}
+          </label>
+          <ul className="border border-gray-300 dark:border-gray-600 rounded-lg divide-y divide-gray-200 dark:divide-gray-700">
+            {people.map(p => (
+              <li key={p.id} className="flex items-center justify-between gap-3 px-3 py-2">
+                <span className="flex items-center gap-2 min-w-0 text-sm text-gray-900 dark:text-gray-100">
+                  <span className="shrink-0 w-3 h-3 rounded-full" style={{ backgroundColor: p.color }} />
+                  <span className="truncate">{p.name}</span>
+                </span>
+                <select
+                  aria-label={`${t.settings.display.framePeople}: ${p.name}`}
+                  value={frameModes[p.id] ?? 'column'}
+                  onChange={e => {
+                    const mode = e.target.value as FramePersonMode;
+                    setFrameModes(prev => {
+                      const next = { ...prev };
+                      if (mode === 'column') delete next[p.id]; else next[p.id] = mode;
+                      return next;
+                    });
+                  }}
+                  className="shrink-0 border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-1.5 text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="column">{t.settings.display.frameModeColumn}</option>
+                  <option value="icons">{t.settings.display.frameModeIcons}</option>
+                  <option value="hidden">{t.settings.display.frameModeHidden}</option>
+                </select>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{t.settings.display.framePeopleHint}</p>
+        </div>
+      )}
 
       {/* Save button */}
       <div className="flex items-center gap-3 pt-2">

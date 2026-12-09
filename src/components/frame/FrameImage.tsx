@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import {
-  FRAME_BAR_W, FRAME_CELL_PAD, FRAME_DAY_WEATHER_H, FRAME_HEAD_H, FRAME_PAD, FRAME_ROW_PAD, FRAME_SUBCOL_GAP,
+  FRAME_BAR_W, FRAME_CELL_PAD, FRAME_DAY_BADGE_H, FRAME_DAY_WEATHER_H, FRAME_HEAD_H, FRAME_PAD, FRAME_ROW_PAD, FRAME_SUBCOL_GAP,
   type FrameCell, type FrameDay, type FrameModel,
 } from '@/lib/frame';
 
@@ -96,6 +96,26 @@ function DayWeather({ d, icons, size, compact }: { d: FrameDay; icons: Icons; si
   );
 }
 
+// What a "house" calendar has on a day (post, waste collection, …) as
+// pictograms. An event nothing was drawn for is a dot and its title.
+function Badges({ d, icons, size }: { d: FrameDay; icons: Icons; size: number }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', flexShrink: 1, minWidth: 0 }}>
+      {d.badges.map(b => {
+        const src = b.icon ? icons[`frame:${b.icon}`] : undefined;
+        // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
+        if (src) return <img key={b.key} src={src} width={size} height={size} style={{ flexShrink: 0, marginRight: Math.round(size * 0.14) }} />;
+        return (
+          <div key={b.key} style={{ display: 'flex', alignItems: 'center', flexShrink: 1, minWidth: 0, marginRight: 14 }}>
+            <div style={{ display: 'flex', width: 18, height: 18, borderRadius: 9, backgroundColor: b.color, marginRight: 10, flexShrink: 0 }} />
+            <div style={{ display: 'block', lineClamp: 1, fontSize: Math.round(size * 0.56), fontWeight: 700, lineHeight: 1.2, color: MUTED } as CSSProperties}>{b.title}</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 const dayColor = (d: FrameDay) => (d.isToday || d.isWeekend || d.holiday ? ACCENT : INK);
 
 export default function FrameImage({ m, icons = {} }: { m: FrameModel; icons?: Icons }) {
@@ -157,6 +177,11 @@ export default function FrameImage({ m, icons = {} }: { m: FrameModel; icons?: I
                 <DayWeather d={c.day} icons={icons} size={m.cols.length > 9 ? 44 : 54} />
               </div>
             )}
+            {m.cols.some(o => o.day && o.day.badges.length > 0) && (
+              <div style={{ display: 'flex', height: FRAME_DAY_BADGE_H, alignItems: 'center' }}>
+                <Badges d={c.day} icons={icons} size={m.cols.length > 9 ? 46 : 56} />
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -177,10 +202,18 @@ export default function FrameImage({ m, icons = {} }: { m: FrameModel; icons?: I
                 <div style={{ display: 'flex', alignItems: 'center' }}>
                   <div style={{ display: 'flex', flexGrow: 1, fontSize: m.labelFontSize, fontWeight: 700, lineHeight: 1.15, color: dayColor(d) }}>{d.label}</div>
                   {m.dayWeather === 'beside' && <DayWeather d={d} icons={icons} size={44} compact />}
+                  {m.badgesBeside && d.badges.length > 0 && (
+                    <div style={{ display: 'flex', marginLeft: 14 }}><Badges d={d} icons={icons} size={44} /></div>
+                  )}
                 </div>
                 {m.dayWeather === 'below' && d.weather && (
                   <div style={{ display: 'flex', height: FRAME_DAY_WEATHER_H, alignItems: 'center' }}>
                     <DayWeather d={d} icons={icons} size={54} />
+                  </div>
+                )}
+                {!m.badgesBeside && d.badges.length > 0 && (
+                  <div style={{ display: 'flex', height: FRAME_DAY_BADGE_H, alignItems: 'center' }}>
+                    <Badges d={d} icons={icons} size={56} />
                   </div>
                 )}
                 {d.holiday && (
