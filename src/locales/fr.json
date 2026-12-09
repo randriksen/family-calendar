@@ -127,7 +127,12 @@
       "weatherSearchPlaceholder": "Lieu ou adresse",
       "weatherNone": "Aucun lieu choisi",
       "weatherRemove": "Retirer",
-      "weatherNoResults": "Aucun lieu trouvé"
+      "weatherNoResults": "Aucun lieu trouvé",
+      "framePeople": "Personnes sur l'image Frame",
+      "framePeopleHint": "Choisissez qui a sa propre colonne sur l'image du téléviseur. Les pictogrammes conviennent à un calendrier de la maison avec le courrier et la collecte des déchets.",
+      "frameModeColumn": "Colonne propre",
+      "frameModeIcons": "Pictogrammes sous la date",
+      "frameModeHidden": "Masquée"
     },
     "about": {
       "title": "À propos",

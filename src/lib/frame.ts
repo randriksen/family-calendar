@@ -28,6 +28,8 @@ export const FRAME_ROW_PAD = 16;
 const FONT_SIZES = [60, 54, 48, 42, 38, 34, 31, 28, 26, 24, 22, 20, 18, 16, 14, 12];
 export const FRAME_DAY_WEATHER_H = 62; // the line of forecast under a day label
 export const FRAME_SUBCOL_GAP = 28;   // between the two columns of a busy cell
+export const FRAME_DAY_BADGE_H = 66;  // the line of pictograms under a day label
+const MAX_BADGES = 5;                 // what fits on that line
 const LINE_HEIGHT = 1.3;       // real line pitch, in ems
 // Satori sizes a line as the font's own height scaled by lineHeight / 1.2, not
 // as lineHeight ems. Noto Sans is 1.362 em tall, so the CSS value has to be
@@ -55,6 +57,49 @@ export interface FrameCell {
   hidden: number;         // events left out for lack of room; 0 unless nothing else worked
 }
 
+// How a person appears on the picture: a column (or row) of their own, as
+// pictograms under each date, or not at all.
+export type FramePersonMode = 'column' | 'icons' | 'hidden';
+
+// The frame_people setting: { personId: mode }. People not listed get a column.
+export function framePersonModes(settings: Record<string, string>): Record<string, FramePersonMode> {
+  const out: Record<string, FramePersonMode> = {};
+  try {
+    const raw = JSON.parse(settings.frame_people || '{}');
+    if (raw && typeof raw === 'object') {
+      for (const [id, mode] of Object.entries(raw)) if (mode === 'icons' || mode === 'hidden') out[id] = mode;
+    }
+  } catch { /* unreadable setting: everybody gets a column */ }
+  return out;
+}
+
+// Pictograms in public/frame, picked by what the event is called. Made for a
+// "house" calendar of post deliveries and waste collection.
+const BADGE_ICONS: [RegExp, string][] = [
+  [/levering|post|pakke|brev|mail|delivery|parcel/i, 'mail'],
+  [/mat|bio|food|organic|kompost/i, 'bin-food'],
+  [/papp|papir|kartong|paper|cardboard/i, 'bin-paper'],
+  [/glass|metall|metal/i, 'bin-glass'],
+  [/plast/i, 'bin-plastic'],
+  [/rest|residual/i, 'bin-rest'],
+  [/avfall|søppel|renovasjon|waste|trash|garbage|bin\b/i, 'bin'],
+];
+export const FRAME_BADGE_ICONS = Array.from(new Set(BADGE_ICONS.map(([, icon]) => icon)));
+
+export function frameBadgeIcon(title: string): string | null {
+  for (const [pattern, icon] of BADGE_ICONS) if (pattern.test(title)) return icon;
+  return null;
+}
+
+// An event shown as a pictogram under its date. Without a matching pictogram
+// it is a dot in the event's colour and its title.
+export interface FrameBadge {
+  key: string;
+  icon: string | null;
+  title: string;
+  color: string;
+}
+
 export interface FrameDay {
   key: string;
   label: string;
@@ -62,6 +107,7 @@ export interface FrameDay {
   isWeekend: boolean;
   holiday: string | null;
   weather: WeatherDay | null;
+  badges: FrameBadge[];
 }
 
 export type FrameLayout = 'vertical' | 'horizontal';
@@ -90,6 +136,7 @@ export interface FrameModel {
   weather: { now: WeatherNow | null; slots: (WeatherSlot & { newDay: string | null })[] } | null;
   // Each day's forecast sits under its label, or beside it when rows are tight.
   dayWeather: 'below' | 'beside' | 'none';
+  badgesBeside: boolean; // a day's pictograms go beside its label instead of under it
   colHeadHeight: number;
   rows: FrameRow[];
   fontSize: number;
@@ -130,7 +177,10 @@ export function buildFrameModel(input: {
 }): FrameModel {
   const layoutKind: FrameLayout = input.layout === 'horizontal' ? 'horizontal' : 'vertical';
   const vertical = layoutKind === 'vertical';
-  const { startKey, dayCount, todayKey, now, events, people, sources, settings } = input;
+  const { startKey, dayCount, todayKey, now, events, sources, settings } = input;
+  const modes = framePersonModes(settings);
+  const people = input.people.filter(p => !modes[p.id]);
+  const asIcons = new Set(input.people.filter(p => modes[p.id] === 'icons').map(p => p.id));
   const tz = settings.display_timezone || 'Europe/Oslo';
   const locale = settings.locale || 'en';
   const t = getLocaleData(locale);
@@ -149,6 +199,7 @@ export function buildFrameModel(input: {
       isWeekend: weekday >= 5,
       holiday: getHoliday(locale, key),
       weather: input.weather?.days[key] ?? null,
+      badges: [],
     };
   });
   const dayIndex = new Map(days.map((d, i) => [d.key, i]));
@@ -157,14 +208,23 @@ export function buildFrameModel(input: {
   const grid = new Map<string, RawItem[][]>(people.map(p => [p.id, days.map(() => [])]));
   for (const ev of events) {
     const cells = grid.get(ev.person_id);
-    if (!cells) continue;
+    const badge = !cells && asIcons.has(ev.person_id);
+    if (!cells && !badge) continue;
     const { startStr, endStr } = getEventDateRangeKeys(ev, tz);
     const title = frameText(ev.title || '');
     if (!title) continue;
-    const color = getEventColor(ev, sources, people);
+    const color = getEventColor(ev, sources, input.people);
     const endMs = new Date(ev.end_date || ev.start_date).getTime();
     for (const day of days) {
       if (day.key < startStr || day.key > endStr) continue;
+      if (!cells) {
+        // Under the date: what is over is simply gone, and a thing is shown once.
+        const done = ev.all_day ? day.key < todayKey : endMs < now.getTime();
+        if (!done && !day.badges.some(b => b.title === title)) {
+          day.badges.push({ key: `${ev.id}:${day.key}`, icon: frameBadgeIcon(title), title, color });
+        }
+        continue;
+      }
       // What is over on earlier days is left out. Today's finished events
       // stay, greyed out, so the day shows what has been and what is left.
       const over = ev.all_day ? day.key < todayKey : endMs < now.getTime();
@@ -181,6 +241,11 @@ export function buildFrameModel(input: {
         sort: timed ? `1${ev.start_date}` : `0${ev.start_date}`,
       });
     }
+  }
+  for (const day of days) {
+    // pictograms first, in a fixed order, then the ones that are only text
+    day.badges.sort((a, b) => Number(!a.icon) - Number(!b.icon) || (a.icon ?? '').localeCompare(b.icon ?? '') || a.title.localeCompare(b.title));
+    day.badges.splice(MAX_BADGES);
   }
   for (const cells of Array.from(grid.values()))
     for (const cell of cells) cell.sort((a, b) => a.sort.localeCompare(b.sort) || a.title.localeCompare(b.title));
@@ -199,9 +264,16 @@ export function buildFrameModel(input: {
   // Every row is at least tall enough for its day or person label.
   const hasDayWeather = days.some(d => d.weather);
   const dayWeather = !hasDayWeather ? 'none' : vertical && rowHeads.length > 9 ? 'beside' : 'below';
-  const minRowPx = Math.round(labelFontSize * 1.15) + 22 + (vertical && dayWeather === 'below' ? FRAME_DAY_WEATHER_H : 0);
-  const labelWidth = vertical ? (dayWeather === 'beside' ? 400 : 330) : 340;
-  const colHeadHeight = vertical ? 110 : 150 + (dayWeather === 'below' ? FRAME_DAY_WEATHER_H : 0);
+  // Pictograms sit under the date like the forecast does, or beside it when rows are tight.
+  const maxBadges = Math.max(0, ...days.map(d => d.badges.length));
+  const badgesBeside = vertical && rowHeads.length > 9;
+  const minRowPx = (head: FrameHead) => Math.round(labelFontSize * 1.15) + 22
+    + (vertical && dayWeather === 'below' ? FRAME_DAY_WEATHER_H : 0)
+    + (head.day?.badges.length && !badgesBeside ? FRAME_DAY_BADGE_H : 0);
+  const labelWidth = vertical
+    ? (dayWeather === 'beside' ? 400 : 330) + (badgesBeside ? Math.min(maxBadges, 3) * 52 : 0)
+    : 340;
+  const colHeadHeight = vertical ? 110 : 150 + (dayWeather === 'below' ? FRAME_DAY_WEATHER_H : 0) + (maxBadges ? FRAME_DAY_BADGE_H : 0);
   const gridW = FRAME_W - 2 * FRAME_PAD - labelWidth;
   const bodyH = FRAME_H - 2 * FRAME_PAD - FRAME_HEAD_H - colHeadHeight;
   const bucket = (row: FrameHead, col: FrameHead) => {
@@ -237,7 +309,7 @@ export function buildFrameModel(input: {
         }
         return bestH < stack(one[0]) - 0.001 ? [half.slice(0, best), half.slice(best)] : one;
       });
-      const minUnits = (minRowPx - 2 * FRAME_ROW_PAD) / fontSize;
+      const minUnits = (minRowPx(head) - 2 * FRAME_ROW_PAD) / fontSize;
       const need = Math.max(minUnits, ...cells.map(c => Math.max(...c.map(stack))));
       return { head, cells, need, minUnits };
     });
@@ -307,7 +379,7 @@ export function buildFrameModel(input: {
           return { ...sl, newDay: turned ? dayShort[(parseISO(sl.day).getDay() + 6) % 7] : null };
         }),
       } : null,
-    dayWeather, colHeadHeight, rows, fontSize,
+    dayWeather, badgesBeside, colHeadHeight, rows, fontSize,
     lineHeight: CSS_LINE_HEIGHT,
     itemGap: Math.round(ITEM_GAP * fontSize),
     timeWidth: Math.round(TIME_W * fontSize),
