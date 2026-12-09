@@ -127,7 +127,12 @@
       "weatherSearchPlaceholder": "Loc sau adresă",
       "weatherNone": "Nicio locație aleasă",
       "weatherRemove": "Elimină",
-      "weatherNoResults": "Nu s-au găsit locuri"
+      "weatherNoResults": "Nu s-au găsit locuri",
+      "framePeople": "Persoane pe imaginea Frame",
+      "framePeopleHint": "Alege cine are coloană proprie pe imaginea de pe televizor. Pictogramele se potrivesc unui calendar al casei cu livrări poștale și ridicarea gunoiului.",
+      "frameModeColumn": "Coloană proprie",
+      "frameModeIcons": "Pictograme sub dată",
+      "frameModeHidden": "Ascunsă"
     },
     "about": {
       "title": "Despre",

@@ -224,6 +224,10 @@ http://<server>:3000/frame.png?layout=horizontal   # one row per person, one col
 
 Everything still to come is shown: the type size adapts, using the largest size at which it all fits, and busy cells are set in two columns when that allows larger type. Today's events that are over stay in place but greyed out, so the day shows what has been and what is left. Only if even the smallest type overflows is a cell cut short with a `+N`. `layout=vertical` is the default; `layout=horizontal` turns the grid round, with people down the side and days across, today's column widest. People with nothing in view are left out. The picture is drawn in-process in about a second, with fonts shipped in `public/fonts`, and characters those fonts lack (emoji, CJK) are removed rather than fetched from a font CDN, so no calendar text leaves the server.
 
+### People and pictograms
+
+Under **Settings → Display → People on the Frame picture** each person is given a column of their own (the default), shown as pictograms under the date, or hidden. Pictograms are meant for a "house" calendar of post deliveries and waste collection: an event is drawn as a letter or as a bin in the colour of what is collected, chosen from words in its title (`levering`/`post`, `mat`, `rest`, `papp`/`papir`, `glass`/`metall`, `plast`). An event with no matching pictogram is a coloured dot and its title. The pictograms live in `public/frame` and are drawn by `scripts/frame-icons.py`.
+
 ### Weather
 
 Pick a place under **Settings → Display → Weather location** and the picture gains a forecast from MET Norway (the data behind yr.no): the current pictogram and temperature in the heading, followed by the next 24 hours in three-hour steps (the rest of today running on into tomorrow), and each day's pictogram, high and low under its label. With no place chosen the picture is drawn without weather.

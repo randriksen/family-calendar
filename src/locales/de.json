@@ -127,7 +127,12 @@
       "weatherSearchPlaceholder": "Ort oder Adresse",
       "weatherNone": "Kein Ort gewählt",
       "weatherRemove": "Entfernen",
-      "weatherNoResults": "Keine Orte gefunden"
+      "weatherNoResults": "Keine Orte gefunden",
+      "framePeople": "Personen auf dem Frame-Bild",
+      "framePeopleHint": "Wählen Sie, wer auf dem TV-Bild eine eigene Spalte bekommt. Piktogramme eignen sich für einen Hauskalender mit Postzustellung und Müllabfuhr.",
+      "frameModeColumn": "Eigene Spalte",
+      "frameModeIcons": "Piktogramme unter dem Datum",
+      "frameModeHidden": "Ausgeblendet"
     },
     "about": {
       "title": "Über",
