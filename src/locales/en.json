@@ -133,7 +133,12 @@
       "weatherSearchPlaceholder": "Place or address",
       "weatherNone": "No location chosen",
       "weatherRemove": "Remove",
-      "weatherNoResults": "No places found"
+      "weatherNoResults": "No places found",
+      "framePeople": "People on the Frame picture",
+      "framePeopleHint": "Choose who gets a column on the TV picture. Pictograms suit a house calendar of post deliveries and waste collection.",
+      "frameModeColumn": "Own column",
+      "frameModeIcons": "Pictograms under the date",
+      "frameModeHidden": "Hidden"
     },
     "about": {
       "title": "About",

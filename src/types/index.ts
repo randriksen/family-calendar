@@ -49,6 +49,7 @@ export interface Settings {
   weather_place?: string;
   weather_lat?: string;
   weather_lon?: string;
+  frame_people?: string; // JSON { personId: 'icons' | 'hidden' }, see framePersonModes
 }
 
 export interface Display {
@@ -219,6 +220,11 @@ export interface LocaleData {
       weatherNone: string;
       weatherRemove: string;
       weatherNoResults: string;
+      framePeople: string;
+      framePeopleHint: string;
+      frameModeColumn: string;
+      frameModeIcons: string;
+      frameModeHidden: string;
       save: string;
       saved: string;
     };

@@ -133,7 +133,12 @@
       "weatherSearchPlaceholder": "Sted eller adresse",
       "weatherNone": "Ingen sted valgt",
       "weatherRemove": "Fjern",
-      "weatherNoResults": "Fant ingen steder"
+      "weatherNoResults": "Fant ingen steder",
+      "framePeople": "Personer på Frame-bildet",
+      "framePeopleHint": "Velg hvem som får en egen kolonne på TV-bildet. Piktogrammer passer for en huskalender med postlevering og avfallshenting.",
+      "frameModeColumn": "Egen kolonne",
+      "frameModeIcons": "Piktogrammer under datoen",
+      "frameModeHidden": "Skjult"
     },
     "about": {
       "title": "Om",
