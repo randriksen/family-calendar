@@ -49,6 +49,9 @@ export interface Settings {
   weather_place?: string;
   weather_lat?: string;
   weather_lon?: string;
+  ha_url?: string;
+  ha_token_set?: string;  // the token itself never reaches the browser
+  frame_locations?: string; // JSON { personId: Home Assistant entity id }
   frame_people?: string; // JSON { personId: 'icons' | 'hidden' }, see framePersonModes
 }
 
@@ -113,6 +116,8 @@ export interface LocaleData {
   calendar: {
     weekNumber: string;
     noEvents: string;
+    atHome: string;
+    away: string;
     holiday: string;
     allDay: string;
     multiDay: string;
@@ -225,6 +230,16 @@ export interface LocaleData {
       frameModeColumn: string;
       frameModeIcons: string;
       frameModeHidden: string;
+      haTitle: string;
+      haUrl: string;
+      haToken: string;
+      haTokenSaved: string;
+      haTokenRemove: string;
+      haHint: string;
+      haEntity: string;
+      haEntityNone: string;
+      haOk: string;
+      haFail: string;
       save: string;
       saved: string;
     };

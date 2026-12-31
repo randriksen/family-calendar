@@ -23,6 +23,8 @@
     "weekNumber": "Sem",
     "showFor": "Mostrar para",
     "noEvents": "Sin eventos",
+    "atHome": "En casa",
+    "away": "Fuera",
     "holiday": "Festivo",
     "allDay": "Todo el día",
     "multiDay": "Varios días",
@@ -132,7 +134,17 @@
       "framePeopleHint": "Elige quién tiene columna propia en la imagen del televisor. Los pictogramas van bien para un calendario de la casa con reparto de correo y recogida de basura.",
       "frameModeColumn": "Columna propia",
       "frameModeIcons": "Pictogramas bajo la fecha",
-      "frameModeHidden": "Oculta"
+      "frameModeHidden": "Oculta",
+      "haTitle": "Home Assistant",
+      "haUrl": "Dirección",
+      "haToken": "Token de acceso de larga duración",
+      "haTokenSaved": "Hay un token guardado. Déjalo vacío para conservarlo.",
+      "haTokenRemove": "Quitar token",
+      "haHint": "Se usa para mostrar junto al nombre, en la imagen Frame, dónde se vio por última vez a cada persona. Crea el token en Home Assistant, en tu perfil → Seguridad.",
+      "haEntity": "Ubicación de",
+      "haEntityNone": "Sin ubicación",
+      "haOk": "Conectado",
+      "haFail": "No se pudo contactar con Home Assistant. Revisa la dirección y el token."
     },
     "about": {
       "title": "Acerca de",

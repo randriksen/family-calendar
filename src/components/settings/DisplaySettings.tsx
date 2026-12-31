@@ -86,6 +86,30 @@ export default function DisplaySettings({ settings, t, onSaved }: DisplaySetting
   useEffect(() => {
     fetch('/api/people').then(r => (r.ok ? r.json() : [])).then(list => setPeople(Array.isArray(list) ? list : [])).catch(() => {});
   }, []);
+  // Home Assistant, for where people are. The saved token is never sent to
+  // the browser, so the field starts empty and empty means "keep it".
+  const [haUrl, setHaUrl] = useState(settings.ha_url || '');
+  const [haToken, setHaToken] = useState('');
+  const [haTokenSet, setHaTokenSet] = useState(!!settings.ha_token_set);
+  const [haClear, setHaClear] = useState(false);
+  const [haEntities, setHaEntities] = useState<{ id: string; name: string; state: string }[] | null>(null);
+  const [haStatus, setHaStatus] = useState<'ok' | 'fail' | null>(null);
+  const [personEntities, setPersonEntities] = useState<Record<string, string>>(() => {
+    try {
+      const raw = JSON.parse(settings.frame_locations || '{}');
+      return raw && typeof raw === 'object' ? raw : {};
+    } catch { return {}; }
+  });
+  useEffect(() => {
+    if (!settings.ha_url || !settings.ha_token_set) return;
+    fetch('/api/ha/entities')
+      .then(async r => {
+        const list = r.ok ? await r.json() : null;
+        setHaEntities(Array.isArray(list) ? list : null);
+        setHaStatus(Array.isArray(list) ? 'ok' : 'fail');
+      })
+      .catch(() => setHaStatus('fail'));
+  }, [settings.ha_url, settings.ha_token_set]);
   const [placeQuery, setPlaceQuery] = useState('');
   const [placeResults, setPlaceResults] = useState<{ name: string; lat: number; lon: number }[] | null>(null);
   const [searching, setSearching] = useState(false);
@@ -126,6 +150,10 @@ export default function DisplaySettings({ settings, t, onSaved }: DisplaySetting
           weather_lat: place?.lat ?? '',
           weather_lon: place?.lon ?? '',
           frame_people: JSON.stringify(frameModes),
+          frame_locations: JSON.stringify(Object.fromEntries(Object.entries(personEntities).filter(([, e]) => e.trim()))),
+          ha_url: haUrl.trim(),
+          ha_token: haToken.trim(),
+          ...(haClear && !haToken.trim() ? { ha_token_clear: true } : {}),
         }),
       });
       if (res.ok) {
@@ -317,8 +345,8 @@ export default function DisplaySettings({ settings, t, onSaved }: DisplaySetting
           </label>
           <ul className="border border-gray-300 dark:border-gray-600 rounded-lg divide-y divide-gray-200 dark:divide-gray-700">
             {people.map(p => (
-              <li key={p.id} className="flex items-center justify-between gap-3 px-3 py-2">
-                <span className="flex items-center gap-2 min-w-0 text-sm text-gray-900 dark:text-gray-100">
+              <li key={p.id} className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 px-3 py-2">
+                <span className="flex items-center gap-2 min-w-0 mr-auto text-sm text-gray-900 dark:text-gray-100">
                   <span className="shrink-0 w-3 h-3 rounded-full" style={{ backgroundColor: p.color }} />
                   <span className="truncate">{p.name}</span>
                 </span>
@@ -339,12 +367,64 @@ export default function DisplaySettings({ settings, t, onSaved }: DisplaySetting
                   <option value="icons">{t.settings.display.frameModeIcons}</option>
                   <option value="hidden">{t.settings.display.frameModeHidden}</option>
                 </select>
+                {(haEntities || personEntities[p.id]) && (
+                  <select
+                    aria-label={`${t.settings.display.haEntity}: ${p.name}`}
+                    value={personEntities[p.id] || ''}
+                    onChange={e => setPersonEntities(prev => ({ ...prev, [p.id]: e.target.value }))}
+                    className="shrink min-w-0 max-w-[45%] border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-1.5 text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="">{t.settings.display.haEntityNone}</option>
+                    {personEntities[p.id] && !(haEntities || []).some(e => e.id === personEntities[p.id]) && (
+                      <option value={personEntities[p.id]}>{personEntities[p.id]}</option>
+                    )}
+                    {(haEntities || []).map(e => (
+                      <option key={e.id} value={e.id}>{`${e.name} (${e.id})`}</option>
+                    ))}
+                  </select>
+                )}
               </li>
             ))}
           </ul>
           <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{t.settings.display.framePeopleHint}</p>
         </div>
       )}
+
+      {/* Home Assistant */}
+      <div>
+        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+          {t.settings.display.haTitle}
+          {haStatus === 'ok' && <span className="ml-2 text-xs font-normal text-green-600 dark:text-green-400">{t.settings.display.haOk}</span>}
+        </label>
+        <input
+          type="url"
+          value={haUrl}
+          placeholder="http://homeassistant.local:8123"
+          aria-label={`${t.settings.display.haTitle}: ${t.settings.display.haUrl}`}
+          onChange={e => setHaUrl(e.target.value)}
+          className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        />
+        <input
+          type="password"
+          value={haToken}
+          autoComplete="off"
+          placeholder={t.settings.display.haToken}
+          aria-label={t.settings.display.haToken}
+          onChange={e => { setHaToken(e.target.value); setHaClear(false); }}
+          className="mt-2 w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        />
+        {/* a saved token is dropped when the address changes, so say so only while it still applies */}
+        {haTokenSet && !haClear && haUrl.trim().replace(/\/+$/, '') === (settings.ha_url || '').trim().replace(/\/+$/, '') && (
+          <p className="mt-2 flex items-center justify-between gap-3 text-xs text-gray-500 dark:text-gray-400">
+            <span>{t.settings.display.haTokenSaved}</span>
+            <button type="button" onClick={() => { setHaClear(true); setHaTokenSet(false); }} className="shrink-0 text-red-600 dark:text-red-400 hover:underline">
+              {t.settings.display.haTokenRemove}
+            </button>
+          </p>
+        )}
+        {haStatus === 'fail' && <p className="mt-2 text-sm text-red-600 dark:text-red-400">{t.settings.display.haFail}</p>}
+        <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{t.settings.display.haHint}</p>
+      </div>
 
       {/* Save button */}
       <div className="flex items-center gap-3 pt-2">

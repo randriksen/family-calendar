@@ -6,6 +6,7 @@ import { addDays, parseISO } from 'date-fns';
 import { getEvents, getPeople, getSettings, getSources } from '@/lib/db';
 import { isLikelyTimedAllDay } from '@/lib/allDay';
 import { frameBadgeIcons } from '@/lib/frameIcons';
+import { getLocations } from '@/lib/locations';
 import { buildFrameModel, frameText, FRAME_H, FRAME_W } from '@/lib/frame';
 import { normalizeAllDayEndIsoForDisplay, toTzDateStr } from '@/lib/tz';
 import { getWeather, weatherIcons, weatherPlace } from '@/lib/weather';
@@ -72,6 +73,7 @@ export async function GET(request: NextRequest) {
     sources: getSources() as CalendarSource[],
     settings,
     weather,
+    locations: await getLocations(settings),
     layout: query.get('layout') === 'horizontal' ? 'horizontal' : 'vertical',
   });
 

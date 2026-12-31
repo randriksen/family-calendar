@@ -26,6 +26,8 @@
     "weekNumber": "Wk",
     "showFor": "Show for",
     "noEvents": "No events",
+    "atHome": "Home",
+    "away": "Away",
     "holiday": "Holiday",
     "allDay": "All day",
     "multiDay": "Multi-day",
@@ -138,7 +140,17 @@
       "framePeopleHint": "Choose who gets a column on the TV picture. Pictograms suit a house calendar of post deliveries and waste collection.",
       "frameModeColumn": "Own column",
       "frameModeIcons": "Pictograms under the date",
-      "frameModeHidden": "Hidden"
+      "frameModeHidden": "Hidden",
+      "haTitle": "Home Assistant",
+      "haUrl": "Address",
+      "haToken": "Long-lived access token",
+      "haTokenSaved": "A token is saved. Leave empty to keep it.",
+      "haTokenRemove": "Remove token",
+      "haHint": "Used to show where each person was last seen next to their name on the Frame picture. Create the token in Home Assistant under your profile → Security.",
+      "haEntity": "Location from",
+      "haEntityNone": "No location",
+      "haOk": "Connected",
+      "haFail": "Could not reach Home Assistant. Check the address and the token."
     },
     "about": {
       "title": "About",

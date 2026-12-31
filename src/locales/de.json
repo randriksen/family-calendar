@@ -23,6 +23,8 @@
     "weekNumber": "KW",
     "showFor": "Anzeigen für",
     "noEvents": "Keine Termine",
+    "atHome": "Zuhause",
+    "away": "Unterwegs",
     "holiday": "Feiertag",
     "allDay": "Ganztägig",
     "multiDay": "Mehrtägig",
@@ -132,7 +134,17 @@
       "framePeopleHint": "Wählen Sie, wer auf dem TV-Bild eine eigene Spalte bekommt. Piktogramme eignen sich für einen Hauskalender mit Postzustellung und Müllabfuhr.",
       "frameModeColumn": "Eigene Spalte",
       "frameModeIcons": "Piktogramme unter dem Datum",
-      "frameModeHidden": "Ausgeblendet"
+      "frameModeHidden": "Ausgeblendet",
+      "haTitle": "Home Assistant",
+      "haUrl": "Adresse",
+      "haToken": "Langlebiges Zugriffstoken",
+      "haTokenSaved": "Ein Token ist gespeichert. Leer lassen, um es zu behalten.",
+      "haTokenRemove": "Token entfernen",
+      "haHint": "Zeigt neben dem Namen auf dem Frame-Bild, wo jede Person zuletzt gesehen wurde. Das Token erstellen Sie in Home Assistant unter Ihrem Profil → Sicherheit.",
+      "haEntity": "Standort von",
+      "haEntityNone": "Kein Standort",
+      "haOk": "Verbunden",
+      "haFail": "Home Assistant ist nicht erreichbar. Adresse und Token prüfen."
     },
     "about": {
       "title": "Über",
