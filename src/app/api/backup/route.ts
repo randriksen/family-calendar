@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
+import Database from 'better-sqlite3';
 import { getDb } from '@/lib/db';
+
+const SECRET_SETTINGS = ['ha_token'];
 import { writeFile, readFile, unlink, mkdir } from 'fs/promises';
 import path from 'path';
 import os from 'os';
@@ -14,6 +17,17 @@ async function createBackup(): Promise<{ data: Buffer; filename: string }> {
 
   // better-sqlite3 backup() creates a consistent snapshot safe under concurrent reads/writes
   await db.backup(tmpPath);
+
+  // Secrets do not belong in a file anyone on the network can download, or in
+  // BACKUP_PATH: take them out of the copy, and VACUUM so the freed pages do
+  // not keep them. After a restore the token has to be entered again.
+  const copy = new Database(tmpPath);
+  try {
+    copy.prepare(`DELETE FROM settings WHERE key IN (${SECRET_SETTINGS.map(() => '?').join(', ')})`).run(...SECRET_SETTINGS);
+    copy.exec('VACUUM');
+  } finally {
+    copy.close();
+  }
 
   const data = await readFile(tmpPath);
   await unlink(tmpPath).catch(() => {});

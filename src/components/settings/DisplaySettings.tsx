@@ -92,7 +92,7 @@ export default function DisplaySettings({ settings, t, onSaved }: DisplaySetting
   const [haToken, setHaToken] = useState('');
   const [haTokenSet, setHaTokenSet] = useState(!!settings.ha_token_set);
   const [haClear, setHaClear] = useState(false);
-  const [haEntities, setHaEntities] = useState<{ id: string; name: string; state: string }[] | null>(null);
+  const [haEntities, setHaEntities] = useState<{ id: string; name: string }[] | null>(null);
   const [haStatus, setHaStatus] = useState<'ok' | 'fail' | null>(null);
   const [personEntities, setPersonEntities] = useState<Record<string, string>>(() => {
     try {

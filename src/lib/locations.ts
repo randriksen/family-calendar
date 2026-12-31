@@ -5,6 +5,7 @@
 // access token that never leaves the server (the settings API masks it).
 
 import { lookup } from 'dns/promises';
+import { BlockList } from 'net';
 
 export interface HaConfig { url: string; token: string; }
 
@@ -12,13 +13,22 @@ export type PersonLocation =
   | { kind: 'home' | 'away' }
   | { kind: 'zone'; name: string };
 
-export interface HaEntity { id: string; name: string; state: string; }
+export interface HaEntity { id: string; name: string; }
 
 const FRESH_MS = 60 * 1000;            // ask Home Assistant at most once a minute
 const KEEP_MS = 12 * 60 * 60 * 1000;   // "last known": shown this long if it stops answering
 const TIMEOUT_MS = 4000;
 
 export const normalizeHaUrl = (url: string | undefined) => (url || '').trim().replace(/\/+$/, '');
+
+// Just scheme, host, optional port and path: no user:password@, query or
+// fragment for a URL parser and the HTTP client to read differently.
+function isPlainHttpUrl(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return (u.protocol === 'http:' || u.protocol === 'https:') && !u.username && !u.password && !u.search && !u.hash;
+  } catch { return false; }
+}
 
 // The address and the token always come from the same place: both from
 // settings, or both from the environment. Mixing them would let whoever can
@@ -28,17 +38,22 @@ export function haConfig(settings: Record<string, string>): HaConfig | null {
   const fromSettings = !!normalizeHaUrl(settings.ha_url);
   const url = normalizeHaUrl(fromSettings ? settings.ha_url : process.env.HA_URL);
   const token = ((fromSettings ? settings.ha_token : process.env.HA_TOKEN) || '').trim();
-  return /^https?:\/\//i.test(url) && token ? { url, token } : null;
+  return isPlainHttpUrl(url) && token ? { url, token } : null;
 }
 
 // Link-local addresses (169.254.0.0/16, fe80::/10) are where cloud metadata
 // services live and never where Home Assistant does.
+const linkLocal = new BlockList();
+linkLocal.addSubnet('169.254.0.0', 16, 'ipv4');
+linkLocal.addSubnet('fe80::', 10, 'ipv6');
+
 async function assertNotLinkLocal(url: string): Promise<void> {
   const host = new URL(url).hostname.replace(/^\[|\]$/g, '');
   const addresses = await lookup(host, { all: true });
-  for (const { address } of addresses) {
-    const a = address.toLowerCase().replace(/^::ffff:/, '');
-    if (/^169\.254\./.test(a) || /^fe[89ab][0-9a-f]:/.test(a)) throw new Error('link-local address refused');
+  for (const { address, family } of addresses) {
+    // BlockList compares parsed addresses, so the many spellings of one
+    // address (and IPv4 mapped into IPv6) are all caught.
+    if (linkLocal.check(address, family === 6 ? 'ipv6' : 'ipv4')) throw new Error('link-local address refused');
   }
 }
 
@@ -119,7 +134,6 @@ export async function listHaEntities(cfg: HaConfig): Promise<HaEntity[]> {
     .map(s => ({
       id: s.entity_id,
       name: typeof s.attributes?.friendly_name === 'string' ? s.attributes.friendly_name : s.entity_id,
-      state: typeof s.state === 'string' ? s.state : '',
     }))
     .sort((a, b) => Number(b.id.startsWith('person.')) - Number(a.id.startsWith('person.')) || a.name.localeCompare(b.name));
 }
