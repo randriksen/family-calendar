@@ -160,7 +160,10 @@ export default function FrameImage({ m, icons = {} }: { m: FrameModel; icons?: I
             padding: `0 ${FRAME_CELL_PAD}px 14px ${FRAME_CELL_PAD + 2}px`,
           }}>
             <div style={{ display: 'flex', width: 28, height: 28, borderRadius: 14, backgroundColor: c.person.color, marginRight: 20, marginBottom: 24, flexShrink: 0 }} />
-            <div style={{ display: 'block', flexGrow: 1, flexShrink: 1, flexBasis: 0, lineClamp: 1, fontSize: 64, fontWeight: 700, lineHeight: 1.15 } as CSSProperties}>{c.person.name}</div>
+            <div style={{ display: 'block', flexShrink: 0, maxWidth: '70%', lineClamp: 1, fontSize: 64, fontWeight: 700, lineHeight: 1.15 } as CSSProperties}>{c.person.name}</div>
+            {m.places[c.person.id] && (
+              <div style={{ display: 'block', flexGrow: 1, flexShrink: 1, flexBasis: 0, marginLeft: 26, marginBottom: 7, lineClamp: 1, fontSize: 40, color: MUTED, lineHeight: 1.15 } as CSSProperties}>{m.places[c.person.id]}</div>
+            )}
           </div>
         ) : (
           <div key={c.day.key} style={{
@@ -223,7 +226,12 @@ export default function FrameImage({ m, icons = {} }: { m: FrameModel; icons?: I
             ) : (
               <div style={{ display: 'flex', width: m.labelWidth, flexShrink: 0, alignItems: 'flex-start', padding: `${FRAME_ROW_PAD}px 16px ${FRAME_ROW_PAD}px 0` }}>
                 <div style={{ display: 'flex', width: 28, height: 28, borderRadius: 14, backgroundColor: r.head.person.color, marginRight: 20, marginTop: Math.round(m.labelFontSize * 0.44), flexShrink: 0 }} />
-                <div style={{ display: 'block', lineClamp: 1, fontSize: m.labelFontSize, fontWeight: 700, lineHeight: 1.3 } as CSSProperties}>{r.head.person.name}</div>
+                <div style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, flexShrink: 1, flexBasis: 0 }}>
+                  <div style={{ display: 'block', lineClamp: 1, fontSize: m.labelFontSize, fontWeight: 700, lineHeight: 1.3 } as CSSProperties}>{r.head.person.name}</div>
+                  {m.places[r.head.person.id] && (
+                    <div style={{ display: 'block', lineClamp: 1, fontSize: 38, color: MUTED, lineHeight: 1.2 } as CSSProperties}>{m.places[r.head.person.id]}</div>
+                  )}
+                </div>
               </div>
             )}
             {r.cells.map((cell, i) => (

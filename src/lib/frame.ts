@@ -4,6 +4,7 @@ import { getEventColor } from '@/lib/eventColor';
 import { getDayNames, getHoliday, getLocaleData, getMonthName } from '@/lib/i18n';
 import { formatTzTime, getEventDateRangeKeys } from '@/lib/tz';
 import type { Weather, WeatherDay, WeatherNow, WeatherSlot } from '@/lib/weather';
+import type { PersonLocation } from '@/lib/locations';
 
 // Model for /frame.png: a still picture of the coming days as a grid of days
 // and people. The default "vertical" layout is a paper family calendar, one row
@@ -29,6 +30,7 @@ const FONT_SIZES = [60, 54, 48, 42, 38, 34, 31, 28, 26, 24, 22, 20, 18, 16, 14, 
 export const FRAME_DAY_WEATHER_H = 62; // the line of forecast under a day label
 export const FRAME_SUBCOL_GAP = 28;   // between the two columns of a busy cell
 export const FRAME_DAY_BADGE_H = 66;  // the line of pictograms under a day label
+export const FRAME_PERSON_PLACE_H = 52; // the line under a person's name saying where they are
 const MAX_BADGES = 5;                 // what fits on that line
 const LINE_HEIGHT = 1.3;       // real line pitch, in ems
 // Satori sizes a line as the font's own height scaled by lineHeight / 1.2, not
@@ -136,6 +138,9 @@ export interface FrameModel {
   weather: { now: WeatherNow | null; slots: (WeatherSlot & { newDay: string | null })[] } | null;
   // Each day's forecast sits under its label, or beside it when rows are tight.
   dayWeather: 'below' | 'beside' | 'none';
+  // Where each person was last known to be, by person id: beside the name
+  // when people are columns, under it when they are rows.
+  places: Record<string, string>;
   badgesBeside: boolean; // a day's pictograms go beside its label instead of under it
   colHeadHeight: number;
   rows: FrameRow[];
@@ -174,6 +179,7 @@ export function buildFrameModel(input: {
   settings: Record<string, string>;
   layout?: FrameLayout;
   weather?: Weather | null;
+  locations?: Record<string, PersonLocation>;
 }): FrameModel {
   const layoutKind: FrameLayout = input.layout === 'horizontal' ? 'horizontal' : 'vertical';
   const vertical = layoutKind === 'vertical';
@@ -256,6 +262,13 @@ export function buildFrameModel(input: {
   // Rows are days and columns people, or the other way round.
   const dayHeads: FrameHead[] = days.map(day => ({ day }));
   const personHeads: FrameHead[] = active.map(person => ({ person }));
+  const places: Record<string, string> = {};
+  for (const p of active) {
+    const loc = input.locations?.[p.id];
+    const text = !loc ? '' : loc.kind === 'zone' ? frameText(loc.name) : loc.kind === 'home' ? t.calendar.atHome : t.calendar.away;
+    if (text) places[p.id] = text;
+  }
+  const hasPlaces = Object.keys(places).length > 0;
   const rowHeads = vertical ? dayHeads : personHeads;
   const cols = vertical ? personHeads : dayHeads;
   const colWeights = cols.map(c => (c.day?.isToday ? FRAME_TODAY_WEIGHT : 1));
@@ -269,7 +282,9 @@ export function buildFrameModel(input: {
   const badgesBeside = vertical && rowHeads.length > 9;
   const minRowPx = (head: FrameHead) => Math.round(labelFontSize * 1.15) + 22
     + (vertical && dayWeather === 'below' ? FRAME_DAY_WEATHER_H : 0)
-    + (head.day?.badges.length && !badgesBeside ? FRAME_DAY_BADGE_H : 0);
+    + (head.day?.badges.length && !badgesBeside ? FRAME_DAY_BADGE_H : 0)
+    + (vertical && head.day?.holiday ? 42 : 0)   // the holiday's name under the date
+    + (head.person && hasPlaces ? FRAME_PERSON_PLACE_H : 0);
   const labelWidth = vertical
     ? (dayWeather === 'beside' ? 400 : 330) + (badgesBeside ? Math.min(maxBadges, 3) * 52 : 0)
     : 340;
@@ -379,7 +394,7 @@ export function buildFrameModel(input: {
           return { ...sl, newDay: turned ? dayShort[(parseISO(sl.day).getDay() + 6) % 7] : null };
         }),
       } : null,
-    dayWeather, badgesBeside, colHeadHeight, rows, fontSize,
+    dayWeather, places, badgesBeside, colHeadHeight, rows, fontSize,
     lineHeight: CSS_LINE_HEIGHT,
     itemGap: Math.round(ITEM_GAP * fontSize),
     timeWidth: Math.round(TIME_W * fontSize),

@@ -23,6 +23,8 @@
     "weekNumber": "Săpt",
     "showFor": "Arată pentru",
     "noEvents": "Niciun eveniment",
+    "atHome": "Acasă",
+    "away": "Plecat",
     "holiday": "Sărbătoare",
     "allDay": "Toată ziua",
     "multiDay": "Mai multe zile",
@@ -132,7 +134,17 @@
       "framePeopleHint": "Alege cine are coloană proprie pe imaginea de pe televizor. Pictogramele se potrivesc unui calendar al casei cu livrări poștale și ridicarea gunoiului.",
       "frameModeColumn": "Coloană proprie",
       "frameModeIcons": "Pictograme sub dată",
-      "frameModeHidden": "Ascunsă"
+      "frameModeHidden": "Ascunsă",
+      "haTitle": "Home Assistant",
+      "haUrl": "Adresă",
+      "haToken": "Token de acces de lungă durată",
+      "haTokenSaved": "Un token este salvat. Lasă gol pentru a-l păstra.",
+      "haTokenRemove": "Șterge tokenul",
+      "haHint": "Folosit pentru a arăta lângă nume, pe imaginea Frame, unde a fost văzută ultima dată fiecare persoană. Creează tokenul în Home Assistant, la profilul tău → Securitate.",
+      "haEntity": "Locație din",
+      "haEntityNone": "Fără locație",
+      "haOk": "Conectat",
+      "haFail": "Home Assistant nu a putut fi contactat. Verifică adresa și tokenul."
     },
     "about": {
       "title": "Despre",

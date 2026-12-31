@@ -228,6 +228,12 @@ Everything still to come is shown: the type size adapts, using the largest size 
 
 Under **Settings → Display → People on the Frame picture** each person is given a column of their own (the default), shown as pictograms under the date, or hidden. Pictograms are meant for a "house" calendar of post deliveries and waste collection: an event is drawn as a letter or as a bin in the colour of what is collected, chosen from words in its title (`levering`/`post`, `mat`, `rest`, `papp`/`papir`, `glass`/`metall`, `plast`). An event with no matching pictogram is a coloured dot and its title. The pictograms live in `public/frame` and are drawn by `scripts/frame-icons.py`.
 
+### Where people are
+
+With Home Assistant, the picture can show where each person was last seen next to their name: "Home", "Away", or the name of the zone they are in. Under **Settings → Display → Home Assistant** enter its address (e.g. `http://homeassistant.local:8123`) and a long-lived access token (Home Assistant → your profile → Security), save, and then pick a `person` or `device_tracker` entity for each person in the list above it. `HA_URL` and `HA_TOKEN` in the environment work too.
+
+The calendar asks Home Assistant for those entities' states at most once a minute. If Home Assistant stops answering, the last known place is shown for up to twelve hours. The token stays on the server: the settings API only says whether one is saved. It is tied to the address it was saved with, so changing the address means entering the token again, and it is never sent along a redirect or to a link-local address. The calendar itself has no login, so anyone on your network who can open its settings can point it at a Home Assistant of their own with a token of their own, but not get yours.
+
 ### Weather
 
 Pick a place under **Settings → Display → Weather location** and the picture gains a forecast from MET Norway (the data behind yr.no): the current pictogram and temperature in the heading, followed by the next 24 hours in three-hour steps (the rest of today running on into tomorrow), and each day's pictogram, high and low under its label. With no place chosen the picture is drawn without weather.

@@ -26,6 +26,8 @@
     "weekNumber": "Uke",
     "showFor": "Vis for",
     "noEvents": "Ingen hendelser",
+    "atHome": "Hjemme",
+    "away": "Borte",
     "holiday": "Helligdag",
     "allDay": "Heldags",
     "multiDay": "Flerdager",
@@ -138,7 +140,17 @@
       "framePeopleHint": "Velg hvem som får en egen kolonne på TV-bildet. Piktogrammer passer for en huskalender med postlevering og avfallshenting.",
       "frameModeColumn": "Egen kolonne",
       "frameModeIcons": "Piktogrammer under datoen",
-      "frameModeHidden": "Skjult"
+      "frameModeHidden": "Skjult",
+      "haTitle": "Home Assistant",
+      "haUrl": "Adresse",
+      "haToken": "Langvarig tilgangstoken",
+      "haTokenSaved": "Et token er lagret. La feltet stå tomt for å beholde det.",
+      "haTokenRemove": "Fjern token",
+      "haHint": "Brukes til å vise hvor hver person sist ble sett, ved siden av navnet på Frame-bildet. Lag tokenet i Home Assistant under profilen din → Sikkerhet.",
+      "haEntity": "Posisjon fra",
+      "haEntityNone": "Ingen posisjon",
+      "haOk": "Tilkoblet",
+      "haFail": "Fikk ikke kontakt med Home Assistant. Sjekk adressen og tokenet."
     },
     "about": {
       "title": "Om",

@@ -23,6 +23,8 @@
     "weekNumber": "Sem",
     "showFor": "Afficher pour",
     "noEvents": "Aucun événement",
+    "atHome": "À la maison",
+    "away": "Absent",
     "holiday": "Jour férié",
     "allDay": "Toute la journée",
     "multiDay": "Plusieurs jours",
@@ -132,7 +134,17 @@
       "framePeopleHint": "Choisissez qui a sa propre colonne sur l'image du téléviseur. Les pictogrammes conviennent à un calendrier de la maison avec le courrier et la collecte des déchets.",
       "frameModeColumn": "Colonne propre",
       "frameModeIcons": "Pictogrammes sous la date",
-      "frameModeHidden": "Masquée"
+      "frameModeHidden": "Masquée",
+      "haTitle": "Home Assistant",
+      "haUrl": "Adresse",
+      "haToken": "Jeton d'accès longue durée",
+      "haTokenSaved": "Un jeton est enregistré. Laissez vide pour le conserver.",
+      "haTokenRemove": "Supprimer le jeton",
+      "haHint": "Sert à afficher, à côté du nom sur l'image Frame, où chaque personne a été vue en dernier. Créez le jeton dans Home Assistant, dans votre profil → Sécurité.",
+      "haEntity": "Position depuis",
+      "haEntityNone": "Aucune position",
+      "haOk": "Connecté",
+      "haFail": "Impossible de joindre Home Assistant. Vérifiez l'adresse et le jeton."
     },
     "about": {
       "title": "À propos",
