@@ -1,6 +1,4 @@
 import * as ical from 'node-ical';
-import fs from 'fs';
-import path from 'path';
 import { createHash } from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
 import { addYears } from 'date-fns';
@@ -12,8 +10,8 @@ import {
   getSources,
   getSourceById,
   getSourcePeople,
-  UPLOADS_PATH,
 } from './db';
+import { resolveUpload } from './uploads';
 import type { CalendarSource } from '@/types';
 
 interface ParsedEvent {
@@ -280,10 +278,9 @@ export async function refreshSource(source: CalendarSource): Promise<{ count: nu
       icalData = await ical.async.fromURL(source.url);
     } else if (source.type === 'ical_file') {
       if (!source.file_path) throw new Error('No file path provided for ical_file source');
-      const fullPath = path.isAbsolute(source.file_path)
-        ? source.file_path
-        : path.join(UPLOADS_PATH, source.file_path);
-      if (!fs.existsSync(fullPath)) throw new Error(`File not found: ${fullPath}`);
+      // Only files uploaded through the app, never another path on the server
+      const fullPath = resolveUpload(source.file_path);
+      if (!fullPath) throw new Error(`Uploaded file not found: ${source.file_path}`);
       icalData = await ical.async.parseFile(fullPath);
     } else {
       throw new Error(`Unknown source type: ${source.type}`);

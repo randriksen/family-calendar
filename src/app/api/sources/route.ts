@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSources, createSource, getPersonById } from '@/lib/db';
+import { isUploadName } from '@/lib/uploads';
 
 export async function GET(request: NextRequest) {
   try {
@@ -45,6 +46,9 @@ export async function POST(request: NextRequest) {
     }
     if (type === 'ical_file' && !file_path) {
       return NextResponse.json({ error: 'file_path is required for ical_file type' }, { status: 400 });
+    }
+    if (file_path && !isUploadName(file_path)) {
+      return NextResponse.json({ error: 'file_path must be the file name returned by /api/upload' }, { status: 400 });
     }
 
     const intervalMinutes = sync_interval_minutes !== undefined ? parseInt(sync_interval_minutes, 10) : 240;

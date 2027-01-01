@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSourceById, updateSource, deleteSource, getPersonById } from '@/lib/db';
+import { isUploadName } from '@/lib/uploads';
 
 export async function GET(
   _request: NextRequest,
@@ -28,7 +29,12 @@ export async function PUT(
 
     if (body.name !== undefined) updates.name = body.name.trim();
     if (body.url !== undefined) updates.url = body.url;
-    if (body.file_path !== undefined) updates.file_path = body.file_path;
+    if (body.file_path !== undefined) {
+      if (body.file_path && !isUploadName(body.file_path)) {
+        return NextResponse.json({ error: 'file_path must be the file name returned by /api/upload' }, { status: 400 });
+      }
+      updates.file_path = body.file_path;
+    }
     // Empty string clears the override so the source falls back to the person color
     if (body.color !== undefined) updates.color = body.color || null;
 

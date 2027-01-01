@@ -21,12 +21,15 @@ export async function POST(
       return NextResponse.json({ error: 'No file provided' }, { status: 400 });
     }
 
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-    if (!allowedTypes.includes(file.type)) {
+    // The extension follows the type, not the name the browser sent
+    const extensions: Record<string, string> = {
+      'image/jpeg': '.jpg', 'image/png': '.png', 'image/gif': '.gif', 'image/webp': '.webp',
+    };
+    const ext = Object.hasOwn(extensions, file.type) ? extensions[file.type] : null;
+    if (!ext) {
       return NextResponse.json({ error: 'Only image files are allowed' }, { status: 400 });
     }
 
-    const ext = path.extname(file.name) || '.jpg';
     const filename = `${uuidv4()}${ext}`;
     const filePath = path.join(UPLOADS_PATH, filename);
 
