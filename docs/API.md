@@ -144,7 +144,7 @@ Notes:
 
 - `type` must be `ical_url` or `ical_file`
 - `person_ids` is preferred; `person_id` is accepted for legacy clients
-- For `ical_file`, send `file_path` from `POST /api/upload`
+- For `ical_file`, send `file_path` from `POST /api/upload`. Anything but a plain file name is refused with `400`
 
 Response `201`:
 
@@ -261,3 +261,5 @@ Response:
 Uploaded photos are served from a non-API route:
 
 - `GET /uploads/:filename`
+
+Only photos are served, and only by their plain file name. Uploaded `.ics` files are never handed out.

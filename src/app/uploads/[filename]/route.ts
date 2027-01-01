@@ -1,13 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { UPLOADS_PATH } from '@/lib/db';
+import { resolveUpload } from '@/lib/uploads';
 import fs from 'fs';
 import path from 'path';
 
+// Only photos are served. Uploaded .ics files are read by the server and hold
+// private events, so they are never handed out.
+const IMAGE_TYPES: Record<string, string> = {
+  '.png': 'image/png',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.jfif': 'image/jpeg',
+};
+
 export async function GET(_req: NextRequest, { params }: { params: { filename: string } }) {
-  const filepath = path.join(UPLOADS_PATH, params.filename);
-  if (!fs.existsSync(filepath)) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  const contentType = IMAGE_TYPES[path.extname(params.filename).toLowerCase()];
+  const filepath = contentType ? resolveUpload(params.filename) : null;
+  if (!filepath) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   const data = fs.readFileSync(filepath);
-  const ext = path.extname(params.filename).toLowerCase();
-  const contentType = ext === '.png' ? 'image/png' : ext === '.gif' ? 'image/gif' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
-  return new NextResponse(data, { headers: { 'Content-Type': contentType } });
+  return new NextResponse(data, {
+    headers: { 'Content-Type': contentType, 'X-Content-Type-Options': 'nosniff' },
+  });
 }

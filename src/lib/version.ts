@@ -7,7 +7,7 @@ export interface BuildInfo {
 
 // This will be injected at build time
 export const BUILD_INFO: BuildInfo = {
-  version: '1.1.0',
+  version: process.env.NEXT_PUBLIC_APP_VERSION || 'dev',
   buildDate: new Date().toISOString().split('T')[0],
   buildTime: new Date().toISOString(),
 };
